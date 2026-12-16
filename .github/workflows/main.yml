@@ -25,4 +25,6 @@ jobs:
         with:
           name: Grocery-Manager-App
           path: app/build/outputs/apk/debug/*.apk
-          
+      - name: Print SHA-1
+        run: ./gradlew signingReport
+        
