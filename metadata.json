@@ -1,0 +1,6 @@
+{
+  "name": "Grocery Manager",
+  "description": "Complete grocery shop management with POS billing, live inventory, expenses, customers, suppliers, reports, and cloud backup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

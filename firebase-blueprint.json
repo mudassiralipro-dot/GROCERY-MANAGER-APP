@@ -1,0 +1,197 @@
+{
+  "entities": {
+    "ShopProfile": {
+      "title": "ShopProfile",
+      "description": "Store profile and billing preferences owned by the authenticated shopkeeper.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the shop owner." },
+        "shopName": { "type": "string", "description": "Display name of the grocery shop." },
+        "ownerName": { "type": "string", "description": "Owner display name." },
+        "phone": { "type": "string", "description": "Optional shop contact phone number." },
+        "address": { "type": "string", "description": "Optional shop address for receipts." },
+        "currencySymbol": { "type": "string", "description": "Currency symbol such as $." },
+        "defaultLowStockThreshold": { "type": "integer", "description": "Default alert threshold for new products." },
+        "taxRatePercent": { "type": "number", "description": "Default percentage tax applied at checkout." },
+        "receiptFooter": { "type": "string", "description": "Optional thank-you note on printed receipts." },
+        "lastBackupAt": { "type": "integer", "description": "Epoch milliseconds of last JSON backup export." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "shopName", "currencySymbol", "defaultLowStockThreshold", "taxRatePercent", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Grocery inventory product with pricing, stock quantity, and barcode.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "purchasePrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "lowStockThreshold": { "type": "number" },
+        "barcode": { "type": "string" },
+        "supplierId": { "type": "string" },
+        "supplierName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "category", "purchasePrice", "sellingPrice", "quantity", "unit", "lowStockThreshold", "createdAt", "updatedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Completed POS sale transaction with line items, profit calculation, and receipt data.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "receiptNumber": { "type": "string" },
+        "items": { "type": "array", "description": "Bounded list of sold line item maps (max 100)." },
+        "subtotal": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "taxAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "totalProfit": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "balanceDue": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "CARD", "UPI", "CREDIT"] },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "notes": { "type": "string" },
+        "saleDateEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "receiptNumber", "items", "subtotal", "discountAmount", "taxAmount", "totalAmount", "totalCost", "totalProfit", "amountPaid", "balanceDue", "paymentMethod", "saleDateEpochMs", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Shop operating expense or supplier payment record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["SUPPLIER", "RENT", "UTILITIES", "SALARY", "TRANSPORT", "MAINTENANCE", "OTHER"] },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["CASH", "CARD", "UPI", "BANK"] },
+        "supplierId": { "type": "string" },
+        "supplierName": { "type": "string" },
+        "notes": { "type": "string" },
+        "expenseDateEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "amount", "paymentMethod", "expenseDateEpochMs", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Saved grocery customer with contact details, purchase stats, and credit balance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "totalPurchases": { "type": "number" },
+        "purchaseCount": { "type": "integer" },
+        "outstandingBalance": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "phone", "totalPurchases", "purchaseCount", "outstandingBalance", "createdAt", "updatedAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Wholesale supplier profile with total purchases and payments.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "contactPerson": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "totalPurchased": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "phone", "totalPurchased", "totalPaid", "createdAt", "updatedAt"]
+    },
+    "SupplierTransaction": {
+      "title": "SupplierTransaction",
+      "description": "Purchase or payment entry linked to a supplier.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "supplierId": { "type": "string" },
+        "supplierName": { "type": "string" },
+        "txType": { "type": "string", "enum": ["PURCHASE", "PAYMENT"] },
+        "amount": { "type": "number" },
+        "description": { "type": "string" },
+        "txDateEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "supplierId", "supplierName", "txType", "amount", "txDateEpochMs", "createdAt", "updatedAt"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Audit log of inventory quantity adjustments, restocks, returns, and sales.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "changeQty": { "type": "number" },
+        "previousQty": { "type": "number" },
+        "newQty": { "type": "number" },
+        "reason": { "type": "string", "enum": ["SALE", "RESTOCK", "ADJUSTMENT", "RETURN", "INITIAL"] },
+        "reference": { "type": "string" },
+        "movementDateEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "productId", "productName", "changeQty", "previousQty", "newQty", "reason", "movementDateEpochMs", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/ShopProfile" },
+      "description": "Shop profile and billing preferences."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Grocery inventory products owned by the user."
+    },
+    "/users/{userId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "POS sale transactions owned by the user."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Shop expenses and supplier payments owned by the user."
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer directory and credit balances owned by the user."
+    },
+    "/users/{userId}/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Wholesale suppliers owned by the user."
+    },
+    "/users/{userId}/supplierTransactions/{txId}": {
+      "schema": { "$ref": "#/entities/SupplierTransaction" },
+      "description": "Supplier purchase and payment history owned by the user."
+    },
+    "/users/{userId}/stockMovements/{movementId}": {
+      "schema": { "$ref": "#/entities/StockMovement" },
+      "description": "Live stock movement audit history owned by the user."
+    }
+  }
+}

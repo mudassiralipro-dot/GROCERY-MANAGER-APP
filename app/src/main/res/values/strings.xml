@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">Grocery Manager</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="auth_tagline">Smart billing, live stock, and daily profits for your grocery shop.</string>
+    <string name="auth_security_note">Your shop data syncs securely to your private cloud account.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_pos">POS</string>
+    <string name="nav_stock">Stock</string>
+    <string name="nav_records">Records</string>
+    <string name="nav_more">More</string>
+    <string name="cd_app_logo">Grocery Manager logo</string>
+    <string name="cd_auth_hero">Neighborhood grocery shop counter illustration</string>
+    <string name="cd_dashboard_banner">Fresh grocery produce banner</string>
+    <string name="cd_add">Add</string>
+    <string name="cd_edit">Edit</string>
+    <string name="cd_delete">Delete</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_clear">Clear search</string>
+    <string name="cd_share">Share</string>
+    <string name="cd_print">Print</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_increase">Increase quantity</string>
+    <string name="cd_decrease">Decrease quantity</string>
+    <string name="cd_sync">Cloud synced</string>
+</resources>
