@@ -64,13 +64,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.R
+import com.example.data.FirebaseSafety
 import com.example.data.GroceryRepository
 import com.example.data.Sale
 import com.example.data.ShopProfile
@@ -78,15 +77,13 @@ import com.example.data.UiState
 import com.example.ui.auth.AuthScreen
 import com.example.ui.auth.signOutUser
 import com.example.ui.components.ReceiptDialog
+import com.example.ui.components.StartupErrorScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.MoreScreen
 import com.example.ui.screens.PosScreen
 import com.example.ui.screens.RecordsScreen
 import com.example.ui.screens.StockScreen
-import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestore
 
 private enum class MainDest(
     val labelRes: Int,
@@ -103,23 +100,75 @@ private enum class MainDest(
 }
 
 @Composable
-fun GroceryApp() {
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+fun GroceryApp(retryToken: Int = 0) {
+    val context = LocalContext.current
+    var initRetryCount by remember(retryToken) { mutableIntStateOf(0) }
+    val auth = remember(context, retryToken, initRetryCount) {
+        FirebaseSafety.safeAuth(context)
+    }
 
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
+    if (auth == null) {
+        StartupErrorScreen(
+            title = "Cloud service unavailable",
+            message = FirebaseSafety.lastInitError
+                ?: "Firebase Authentication could not be initialized on this device.",
+            hints = listOf(
+                "Ensure app/google-services.json is included when building this APK.",
+                "Verify Google Play services is enabled and up to date.",
+                "Tap Try Again to re-check initialization.",
+            ),
+            onRetry = { initRetryCount++ },
+        )
+        return
+    }
+
+    var currentUser by remember(auth) {
+        mutableStateOf(
+            try {
+                auth.currentUser
+            } catch (_: Exception) {
+                null
+            }
+        )
+    }
+
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+            currentUser = try {
+                firebaseAuth.currentUser
+            } catch (_: Exception) {
+                null
+            }
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+        try {
+            auth.addAuthStateListener(listener)
+        } catch (_: Exception) {
+            // Keep running with current user snapshot if listener registration fails
+        }
+        onDispose {
+            try {
+                auth.removeAuthStateListener(listener)
+            } catch (_: Exception) {
+                // Ignore cleanup failure during teardown
+            }
+        }
     }
 
     val user = currentUser
     if (user == null) {
-        AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
+        AuthScreen(
+            onAuthSuccess = {
+                currentUser = try {
+                    auth.currentUser
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        )
     } else {
         key(user.uid) {
             AuthenticatedShopShell(
+                auth = auth,
                 currentUserId = user.uid,
                 userEmail = user.email,
                 userDisplayName = user.displayName,
@@ -131,25 +180,48 @@ fun GroceryApp() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AuthenticatedShopShell(
+    auth: FirebaseAuth,
     currentUserId: String,
     userEmail: String?,
     userDisplayName: String?,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) { FirebaseSafety.safeCredentialManager(context) }
+    var dbRetryCount by remember { mutableIntStateOf(0) }
+
+    val firestoreResult = remember(context, currentUserId, dbRetryCount) {
+        val databaseId = FirebaseSafety.resolveDatabaseId(context)
+        FirebaseSafety.safeFirestore(context, databaseId)
+    }
+
+    val db = firestoreResult.getOrNull()
+    if (db == null) {
+        val err = firestoreResult.exceptionOrNull()
+        StartupErrorScreen(
+            title = "Database unavailable",
+            message = "Could not connect to your shop database. Your saved cloud data is safe.",
+            details = err?.localizedMessage ?: err?.javaClass?.simpleName,
+            hints = listOf(
+                "Check your internet connection and Google Play services.",
+                "Ensure this APK was built with the matching google-services.json file.",
+                "Tap Try Again or sign out and sign back in.",
+            ),
+            onRetry = { dbRetryCount++ },
+            secondaryActionLabel = "Sign Out",
+            onSecondaryAction = {
+                signOutUser(credentialManager = credentialManager, scope = scope, context = context)
+            },
+        )
+        return
+    }
 
     val vm: GroceryViewModel = viewModel(
-        key = currentUserId,
+        key = "${currentUserId}_$dbRetryCount",
         factory = viewModelFactory {
             initializer {
-                val app = checkNotNull(this[APPLICATION_KEY]) {
-                    "APPLICATION_KEY missing from CreationExtras"
-                }
-                val databaseId = app.getString(R.string.firestore_database_id)
-                val db = FirebaseFirestore.getInstance(databaseId)
                 GroceryViewModel(
-                    repository = GroceryRepository(db),
+                    repository = GroceryRepository(db = db, auth = auth),
                     currentUserId = currentUserId,
                     userDisplayName = userDisplayName ?: "",
                 )
@@ -443,7 +515,11 @@ private fun AuthenticatedShopShell(
                             onRestoreBackup = { vm.restoreBackup(it) },
                             onNotify = { vm.notifyMessage(it) },
                             onSignOut = {
-                                signOutUser(credentialManager = credentialManager, scope = scope)
+                                signOutUser(
+                                    credentialManager = credentialManager,
+                                    scope = scope,
+                                    context = context,
+                                )
                             },
                         )
                     }
