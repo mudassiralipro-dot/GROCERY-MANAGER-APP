@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "465219472773",
+    "project_id": "grocery-manager-c2344",
+    "storage_bucket": "grocery-manager-c2344.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:465219472773:android:894d67b835ef079905c8ec",
+        "android_client_info": {
+          "package_name": "com.aistudio.grocerymanager.kxmpzr"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCpmgEnh_uisw6diQs_iCWi0-O_WqTheYg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
